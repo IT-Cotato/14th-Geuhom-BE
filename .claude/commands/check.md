@@ -1,9 +1,9 @@
 ---
 description: PR 전에 develop 대비 변경을 팀 코드 컨벤션으로 점검한다
-allowed-tools: Bash(git diff:*), Bash(git log:*), Bash(./gradlew build:*)
+allowed-tools: Bash(git fetch origin develop), Bash(git diff:*), Bash(git log:*), Bash(./gradlew build:*)
 ---
 
-`git diff develop...HEAD`의 변경을 `CLAUDE.md`와 `docs/conventions/code-convention.md` 기준으로 점검한다. 코드는 고치지 말고 결과만 보고한다.
+먼저 `git fetch origin develop`을 실행한다. `git diff origin/develop...HEAD`의 변경을 `CLAUDE.md`와 `docs/conventions/code-convention.md` 기준으로 점검한다. 코드는 고치지 말고 결과만 보고한다.
 
 점검 항목:
 
