@@ -33,6 +33,7 @@ docker compose up -d              # MySQL, Redis
 ```
 src/main/java/com/homerun/
 ├── global/   # config, exception, response, security, util
+├── infra/    # 외부 연동 (s3, oauth, kbo)
 └── domain/   # user, game, record, ticket, stats, community
 ```
 

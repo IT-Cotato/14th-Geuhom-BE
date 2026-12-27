@@ -22,6 +22,7 @@ docker compose up -d          # 로컬 MySQL, Redis 실행
 ```
 src/main/java/com/homerun/
 ├── global/   config, exception, response, security, util
+├── infra/    외부 연동 (s3, oauth, kbo)
 └── domain/   user, game, record, ticket, stats, community
     └── {도메인}/ controller, service, repository, entity, dto/(request, response)
 ```

@@ -10,6 +10,7 @@ src/main/java/com/homerun/
 │   ├── response
 │   ├── security
 │   └── util
+├── infra/           # 외부 연동 (s3, oauth, kbo)
 └── domain/          # user, game, record, ticket, stats, community
     └── {도메인}/
         ├── controller
