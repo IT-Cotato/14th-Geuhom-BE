@@ -1,12 +1,7 @@
 package com.homerun.domain.user.repository;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
+import com.homerun.global.util.SecureTokens;
 import java.time.Duration;
-import java.util.Base64;
-import java.util.HexFormat;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.connection.ExpirationOptions;
@@ -21,7 +16,6 @@ public class RefreshTokenRepository {
     // 재발급 응답을 받지 못한 앱이 이전 토큰으로 다시 시도할 수 있는 시간
     private static final Duration REUSE_GRACE = Duration.ofMinutes(1);
 
-    private final SecureRandom secureRandom = new SecureRandom();
     private final StringRedisTemplate redisTemplate;
     private final Duration validity;
 
@@ -32,9 +26,7 @@ public class RefreshTokenRepository {
     }
 
     public String create(Long userId) {
-        byte[] bytes = new byte[32];
-        secureRandom.nextBytes(bytes);
-        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        String token = SecureTokens.generate();
         redisTemplate.opsForValue().set(key(token), userId.toString(), validity);
         return token;
     }
@@ -53,11 +45,6 @@ public class RefreshTokenRepository {
     }
 
     private String key(String token) {
-        try {
-            byte[] hash = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
-            return "refresh-token:" + HexFormat.of().formatHex(hash);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        return "refresh-token:" + SecureTokens.hash(token);
     }
 }
