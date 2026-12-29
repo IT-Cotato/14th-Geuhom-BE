@@ -9,6 +9,11 @@ spring:
       host: localhost
       database: 1 # 로컬 앱(0번)과 섞이지 않게 분리
       port: ${REDIS_PORT:6379}
+  mail:
+    host: localhost # 테스트는 가짜 발송기를 써서 실제로 연결하지 않는다
+
+mail:
+  from: no-reply@homerun.local
 
 auth:
   jwt-secret: test-secret-key-for-automated-tests-only

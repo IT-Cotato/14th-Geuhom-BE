@@ -9,6 +9,12 @@ spring:
     redis:
       host: localhost
       port: ${REDIS_PORT:6379}
+  mail: # docker-compose의 Mailpit. 보낸 메일은 http://localhost:8025 에서 본다
+    host: localhost
+    port: ${MAILPIT_SMTP_PORT:1025}
+
+mail:
+  from: no-reply@homerun.local
 
 logging:
   level:

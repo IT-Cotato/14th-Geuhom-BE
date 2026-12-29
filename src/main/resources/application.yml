@@ -3,6 +3,11 @@ spring:
     name: homerun
   config:
     import: optional:file:.env[.properties]
+  mail:
+    properties: # 메일 서버가 응답하지 않으면 5초 뒤 실패로 처리한다
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
   jpa:
     open-in-view: false
     hibernate:
