@@ -1,0 +1,23 @@
+language: "ko-KR"
+tone_instructions: "모든 리뷰 코멘트 앞에 [P1] 머지 전 필수 수정, [P2] 선택, [Q] 질문, [Nit] 사소한 의견 중 하나를 붙이고 한국어로 간결하게 쓴다."
+
+reviews:
+  profile: "chill"
+  high_level_summary: true
+  request_changes_workflow: false
+  auto_review:
+    enabled: true
+    base_branches:
+      - "develop"
+      - "main"
+  path_instructions:
+    - path: "src/main/java/**/domain/**/entity/**"
+      instructions: "Setter, @Data 사용, public 기본 생성자, 정적 팩토리 메서드 없는 생성을 [P1]로 지적한다."
+    - path: "src/main/java/**/domain/**/controller/**"
+      instructions: "Entity를 그대로 반환하거나 Repository를 직접 호출하면 [P1]. URL이 /api/v1로 시작하는 복수 명사·kebab-case인지, 공통 응답 형식을 쓰는지 확인한다."
+    - path: "src/main/java/**/domain/**/service/**"
+      instructions: "다른 도메인의 Repository를 직접 호출하면 [P1]. 예외는 BusinessException과 ErrorCode로 던지는지 확인한다."
+    - path: "src/main/resources/db/migration/**"
+      instructions: "이미 병합된 마이그레이션 파일을 수정하면 [P1]. 인덱스와 제약조건 이름이 ERD와 맞는지 확인한다."
+    - path: "src/test/**"
+      instructions: "테스트 메서드 이름이 영문이고 @DisplayName이 한글인지 확인한다."

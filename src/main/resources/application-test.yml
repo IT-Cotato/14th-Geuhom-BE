@@ -1,0 +1,10 @@
+# 기본값은 .github/workflows/ci.yml의 MySQL, Redis 설정과 같다
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:${MYSQL_PORT:3306}/homerun_test?createDatabaseIfNotExist=true
+    username: root
+    password: ${MYSQL_ROOT_PASSWORD:test}
+  data:
+    redis:
+      host: localhost
+      port: ${REDIS_PORT:6379}

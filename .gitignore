@@ -1,0 +1,16 @@
+.gradle/
+build/
+out/
+!gradle/wrapper/gradle-wrapper.jar
+
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+.env
+*.pem
+*.key
+*.p12
+
+.claude/settings.local.json
