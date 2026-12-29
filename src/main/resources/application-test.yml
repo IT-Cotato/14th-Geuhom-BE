@@ -7,4 +7,8 @@ spring:
   data:
     redis:
       host: localhost
+      database: 1 # 로컬 앱(0번)과 섞이지 않게 분리
       port: ${REDIS_PORT:6379}
+
+auth:
+  jwt-secret: test-secret-key-for-automated-tests-only
