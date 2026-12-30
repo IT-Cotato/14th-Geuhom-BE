@@ -3,6 +3,11 @@ spring:
     name: homerun
   config:
     import: optional:file:.env[.properties]
+  mail:
+    properties: # 연결·읽기·쓰기 단계마다 5초까지 기다린다. 전체 발송 시간의 제한은 아니다
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
   jpa:
     open-in-view: false
     hibernate:

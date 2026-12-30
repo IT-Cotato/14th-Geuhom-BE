@@ -3,6 +3,8 @@ package com.homerun.domain.user.controller;
 import com.homerun.domain.user.dto.request.AuthLoginRequest;
 import com.homerun.domain.user.dto.request.AuthLogoutRequest;
 import com.homerun.domain.user.dto.request.AuthReissueRequest;
+import com.homerun.domain.user.dto.request.AuthSignupRequest;
+import com.homerun.domain.user.dto.response.AuthSignupResponse;
 import com.homerun.domain.user.dto.response.AuthTokenResponse;
 import com.homerun.domain.user.service.AuthService;
 import com.homerun.global.response.ApiResponse;
@@ -25,6 +27,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+
+    @Operation(summary = "이메일 회원가입")
+    @PostMapping("/signup")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<AuthSignupResponse> signup(@Valid @RequestBody AuthSignupRequest request) {
+        return ApiResponse.success(authService.signup(request));
+    }
 
     @Operation(summary = "이메일 로그인")
     @PostMapping("/login")

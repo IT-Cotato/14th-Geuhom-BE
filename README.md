@@ -21,13 +21,14 @@ Java 21 · Spring Boot 3 · Spring Data JPA · QueryDSL · MySQL 8 · Redis · S
 
 ```bash
 cp .env.example .env              # 비밀번호, 포트, JWT 키 채우기
-docker compose up -d              # MySQL, Redis
+docker compose up -d              # MySQL, Redis, Mailpit
 ./gradlew bootRun --args='--spring.profiles.active=local'
 ```
 
 - 테스트(`./gradlew test`)도 위 MySQL, Redis가 떠 있어야 한다. `homerun_test` DB는 자동으로 만들어진다.
 - Swagger: http://localhost:8080/swagger-ui/index.html
 - 테스트 계정(로컬 전용, 비밀번호 `homerun2026`): `test@homerun.com`은 온보딩 완료, `new@homerun.com`은 온보딩 전
+- 로컬에서 보낸 인증번호 메일은 Mailpit(http://localhost:8025)에서 확인한다
 - 로그인 응답의 `accessToken`을 Swagger의 Authorize에 넣으면 로그인이 필요한 API를 호출할 수 있다
 
 ## 로그인한 사용자 쓰기

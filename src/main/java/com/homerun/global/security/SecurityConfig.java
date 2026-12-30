@@ -29,7 +29,8 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         // 로그인 없이 쓰는 주소
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/reissue").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/email-verifications/**", "/api/v1/auth/signup",
+                                "/api/v1/auth/login", "/api/v1/auth/reissue").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/teams").permitAll()
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/error").permitAll()
                         // 온보딩을 끝내기 전에도 쓰는 주소
