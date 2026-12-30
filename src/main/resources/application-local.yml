@@ -3,6 +3,8 @@ spring:
     url: jdbc:mysql://localhost:${MYSQL_PORT:3306}/homerun
     username: root
     password: ${MYSQL_ROOT_PASSWORD}
+  flyway:
+    locations: classpath:db/migration,classpath:db/local # 로컬 테스트 계정 포함
   data:
     redis:
       host: localhost
