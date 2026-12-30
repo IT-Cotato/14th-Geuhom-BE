@@ -243,7 +243,7 @@ class EmailSignupTest {
         verificationRepository.saveCode(VerificationPurpose.SIGNUP, EMAIL, "123456");
         assertThat(runConcurrently(Collections.nCopies(8, () ->
                 confirm(EMAIL, "SIGNUP", "123456").andReturn().getResponse().getStatus())))
-                .containsOnlyOnce(200);
+                .containsExactlyInAnyOrder(200, 400, 400, 400, 400, 400, 400, 400);
     }
 
     @Test
