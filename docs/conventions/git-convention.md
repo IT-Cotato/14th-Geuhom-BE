@@ -25,7 +25,7 @@ type: `feat` 기능 · `fix` 버그 · `refactor` 구조 개선 · `docs` 문서
 - `main`, `develop` 직접 push 금지
 - 충돌은 PR 작성자가 해결
 - 병합 조건: CI(빌드·테스트) 통과 + CodeRabbit 리뷰 완료 + 리뷰 댓글 모두 해결(Resolve). 팀원 승인은 필수가 아니다
-- CodeRabbit 리뷰는 자동으로 시작되지 않는다. PR을 올리거나 새로 push하면 CodeRabbit 댓글의 `Trigger review`를 누른다. 누르지 않아도 체크는 통과로 처리되니 주의한다
+- CodeRabbit 리뷰는 자동으로 시작되지 않는다. 첫 리뷰는 CodeRabbit 댓글의 `Trigger review`를 누르고, 새로 push한 뒤에는 `@coderabbitai review`를 댓글로 요청한다. 요청하지 않아도 체크는 통과로 처리되니 주의한다
 - 이슈 1개당 PR 1개
 
 ## 코드 리뷰 태그 (CodeRabbit)
