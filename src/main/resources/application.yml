@@ -4,7 +4,7 @@ spring:
   config:
     import: optional:file:.env[.properties]
   mail:
-    properties: # 메일 서버가 응답하지 않으면 5초 뒤 실패로 처리한다
+    properties: # 연결·읽기·쓰기 단계마다 5초까지 기다린다. 전체 발송 시간의 제한은 아니다
       mail.smtp.connectiontimeout: 5000
       mail.smtp.timeout: 5000
       mail.smtp.writetimeout: 5000

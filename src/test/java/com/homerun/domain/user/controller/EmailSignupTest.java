@@ -1,6 +1,7 @@
 package com.homerun.domain.user.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doNothing;
@@ -19,10 +20,10 @@ import com.homerun.domain.user.repository.UserRepository;
 import com.jayway.jsonpath.JsonPath;
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.HashSet;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -37,6 +38,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -45,8 +47,10 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** 동시 가입까지 확인하려고 롤백 대신 테스트마다 데이터를 지운다. */
 @SpringBootTest
@@ -60,10 +64,11 @@ class EmailSignupTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
     @Autowired private UserRepository userRepository;
-    @Autowired private EmailVerificationRepository verificationRepository;
     @Autowired private JdbcTemplate jdbcTemplate;
     @Autowired private StringRedisTemplate redisTemplate;
+    @Autowired private TransactionTemplate transactionTemplate;
     @MockitoBean private JavaMailSender mailSender;
+    @MockitoSpyBean private EmailVerificationRepository verificationRepository;
 
     @BeforeEach
     @AfterEach
@@ -227,14 +232,55 @@ class EmailSignupTest {
     @DisplayName("같은 이메일로 동시에 가입하면 한 명만 가입된다")
     void concurrentSignup() throws Exception {
         List<String> tokens = List.of(signupToken(), signupToken());
-        try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
-            List<Callable<Integer>> tasks = tokens.stream().<Callable<Integer>>map(token ->
-                    () -> signup(token, PASSWORD).andReturn().getResponse().getStatus()).toList();
-            Set<Integer> statuses = new HashSet<>();
+        assertThat(runConcurrently(tokens.stream().<Callable<Integer>>map(token ->
+                () -> signup(token, PASSWORD).andReturn().getResponse().getStatus()).toList()))
+                .containsExactlyInAnyOrder(201, 409);
+    }
+
+    @Test
+    @DisplayName("같은 번호로 동시에 확인하면 한 번만 성공한다")
+    void concurrentConfirm() throws Exception {
+        verificationRepository.saveCode(VerificationPurpose.SIGNUP, EMAIL, "123456");
+        assertThat(runConcurrently(Collections.nCopies(8, () ->
+                confirm(EMAIL, "SIGNUP", "123456").andReturn().getResponse().getStatus())))
+                .containsOnlyOnce(200);
+    }
+
+    @Test
+    @DisplayName("Redis에 인증번호 원문을 저장하지 않는다")
+    void codeIsNotStoredInPlaintext() {
+        verificationRepository.saveCode(VerificationPurpose.SIGNUP, EMAIL, "123456");
+        assertThat(redisTemplate.opsForHash().values("email-verification:code:SIGNUP:" + EMAIL))
+                .hasSize(2).doesNotContain("123456");
+    }
+
+    @Test
+    @DisplayName("가입이 저장되지 않으면 인증 토큰을 다시 쓸 수 있고, 저장되면 쓸 수 없다")
+    void tokenSurvivesRollback() throws Exception {
+        String token = signupToken();
+        transactionTemplate.executeWithoutResult(transaction -> {
+            assertThatCode(() -> signup(token, PASSWORD).andExpect(status().isCreated())).doesNotThrowAnyException();
+            transaction.setRollbackOnly();
+        });
+        signup(token, PASSWORD).andExpect(status().isCreated());
+        signup(token, PASSWORD).andExpect(jsonPath("$.code").value("INVALID_VERIFICATION_TOKEN"));
+    }
+
+    @Test
+    @DisplayName("가입이 저장된 뒤 인증 토큰을 지우지 못해도 가입은 성공한다")
+    void tokenDeleteFailure() throws Exception {
+        doThrow(new RedisConnectionFailureException("실패")).when(verificationRepository).deleteToken(any(), any());
+        signup(signupToken(), PASSWORD).andExpect(status().isCreated());
+        assertThat(userRepository.findByEmail(EMAIL)).isPresent();
+    }
+
+    private List<Integer> runConcurrently(List<Callable<Integer>> tasks) throws Exception {
+        try (ExecutorService executor = Executors.newFixedThreadPool(tasks.size())) {
+            List<Integer> results = new ArrayList<>();
             for (Future<Integer> result : executor.invokeAll(tasks)) {
-                statuses.add(result.get());
+                results.add(result.get());
             }
-            assertThat(statuses).containsExactlyInAnyOrder(201, 409);
+            return results;
         }
     }
 

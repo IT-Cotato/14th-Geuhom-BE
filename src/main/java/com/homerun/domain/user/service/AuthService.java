@@ -22,6 +22,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Service
 @RequiredArgsConstructor
@@ -51,7 +53,7 @@ public class AuthService {
                 .orElseThrow(() -> new BusinessException(AuthErrorCode.INVALID_VERIFICATION_TOKEN));
 
         AuthTokenResponse tokens = issueTokens(saveEmailUser(email, request.password()));
-        verificationRepository.deleteToken(VerificationPurpose.SIGNUP, request.verificationToken());
+        deleteTokenAfterCommit(request.verificationToken());
         return new AuthSignupResponse(tokens.accessToken(), tokens.refreshToken());
     }
 
@@ -84,6 +86,18 @@ public class AuthService {
                 .filter(userId::equals)
                 .orElseThrow(() -> new BusinessException(AuthErrorCode.INVALID_REFRESH_TOKEN));
         refreshTokenRepository.delete(refreshToken);
+    }
+
+    /** afterCompletion에서 난 예외는 Spring이 로그만 남기므로, 삭제에 실패해도 가입은 성공으로 응답한다. */
+    private void deleteTokenAfterCommit(String verificationToken) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status == STATUS_COMMITTED) {
+                    verificationRepository.deleteToken(VerificationPurpose.SIGNUP, verificationToken);
+                }
+            }
+        });
     }
 
     private User saveEmailUser(String email, String password) {

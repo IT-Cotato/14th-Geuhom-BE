@@ -61,20 +61,11 @@ public class EmailVerificationService {
     public EmailVerificationConfirmResponse confirm(EmailVerificationConfirmRequest request) {
         VerificationPurpose purpose = request.purpose();
         String email = normalize(request.email());
-        String code = verificationRepository.findCode(purpose, email)
-                .orElseThrow(() -> new BusinessException(AuthErrorCode.VERIFICATION_CODE_EXPIRED));
-
-        if (verificationRepository.increaseAttempts(purpose, email) > MAX_ATTEMPTS) {
-            throw new BusinessException(AuthErrorCode.VERIFICATION_CODE_EXPIRED);
-        }
-        if (!code.equals(request.code())) {
-            throw new BusinessException(AuthErrorCode.INVALID_VERIFICATION_CODE);
-        }
-        // 같은 번호로 동시에 요청해도 토큰은 하나만 발급한다
-        if (!verificationRepository.deleteCode(purpose, email)) {
-            throw new BusinessException(AuthErrorCode.VERIFICATION_CODE_EXPIRED);
-        }
-        return new EmailVerificationConfirmResponse(verificationRepository.createToken(purpose, email));
+        return switch (verificationRepository.consumeCode(purpose, email, request.code(), MAX_ATTEMPTS)) {
+            case MATCHED -> new EmailVerificationConfirmResponse(verificationRepository.createToken(purpose, email));
+            case MISMATCHED -> throw new BusinessException(AuthErrorCode.INVALID_VERIFICATION_CODE);
+            case EXPIRED -> throw new BusinessException(AuthErrorCode.VERIFICATION_CODE_EXPIRED);
+        };
     }
 
     private void validateRecipient(VerificationPurpose purpose, String email) {
