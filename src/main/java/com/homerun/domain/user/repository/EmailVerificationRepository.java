@@ -21,6 +21,7 @@ public class EmailVerificationRepository {
 
     public static final Duration CODE_VALIDITY = Duration.ofMinutes(5);
     public static final Duration RESEND_COOLDOWN = Duration.ofMinutes(1);
+    private static final Duration SEND_COUNT_VALIDITY = Duration.ofHours(24);
     private static final Duration TOKEN_VALIDITY = Duration.ofMinutes(30);
 
     // 번호와 시도 횟수를 한 번에 바꾼다. 따로 바꾸면 그 사이에 이전 번호가 다시 통과할 수 있다
@@ -68,6 +69,26 @@ public class EmailVerificationRepository {
 
     public void cancelCooldown(VerificationPurpose purpose, String email) {
         redisTemplate.delete(key("cooldown", purpose, email));
+    }
+
+    public int getSendCount(VerificationPurpose purpose, String email) {
+        String count = redisTemplate.opsForValue().get(key("sends", purpose, email));
+        return count == null ? 0 : Integer.parseInt(count);
+    }
+
+    /** 마지막 발송에서 24시간이 지나면 0으로 돌아간다. */
+    public void increaseSendCount(VerificationPurpose purpose, String email) {
+        String key = key("sends", purpose, email);
+        redisTemplate.opsForValue().increment(key);
+        redisTemplate.expire(key, SEND_COUNT_VALIDITY);
+    }
+
+    public long getSendCountResetSeconds(VerificationPurpose purpose, String email) {
+        return Math.max(1, redisTemplate.getExpire(key("sends", purpose, email)));
+    }
+
+    public void resetSendCount(VerificationPurpose purpose, String email) {
+        redisTemplate.delete(key("sends", purpose, email));
     }
 
     public void saveCode(VerificationPurpose purpose, String email, String code) {

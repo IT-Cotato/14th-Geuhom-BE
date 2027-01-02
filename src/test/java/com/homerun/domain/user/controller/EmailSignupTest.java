@@ -7,6 +7,7 @@ import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -198,6 +199,40 @@ class EmailSignupTest {
     }
 
     @Test
+    @DisplayName("20번 보내면 마지막 발송 24시간 뒤까지 더 보낼 수 없고, 다른 용도에는 영향이 없다")
+    void sendLimit() throws Exception {
+        saveUser(EMAIL);
+        for (int i = 0; i < 20; i++) {
+            sendWithoutCooldown("PASSWORD_RESET").andExpect(status().isOk());
+        }
+        String key = "email-verification:sends:PASSWORD_RESET:" + EMAIL;
+        redisTemplate.expire(key, Duration.ofSeconds(100));
+
+        String body = sendWithoutCooldown("PASSWORD_RESET").andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("VERIFICATION_SEND_LIMIT_EXCEEDED"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(JsonPath.<Integer>read(body, "$.data.retryAfter")).isBetween(90, 100);
+        verify(mailSender, times(20)).send(any(SimpleMailMessage.class));
+
+        userRepository.delete(userRepository.findByEmail(EMAIL).orElseThrow());
+        send(EMAIL, "SIGNUP").andExpect(status().isOk());
+        assertThat(redisTemplate.getExpire("email-verification:sends:SIGNUP:" + EMAIL)).isGreaterThan(86_000L);
+    }
+
+    @Test
+    @DisplayName("발송에 실패하면 횟수에 넣지 않고, 인증에 성공하면 횟수가 0이 된다")
+    void sendCount() throws Exception {
+        sendWithoutCooldown("SIGNUP").andExpect(status().isOk());
+        doThrow(new MailSendException("실패")).when(mailSender).send(any(SimpleMailMessage.class));
+        sendWithoutCooldown("SIGNUP").andExpect(status().isServiceUnavailable());
+        assertThat(verificationRepository.getSendCount(VerificationPurpose.SIGNUP, EMAIL)).isEqualTo(1);
+
+        verificationRepository.saveCode(VerificationPurpose.SIGNUP, EMAIL, "123456");
+        confirm(EMAIL, "SIGNUP", "123456").andExpect(status().isOk());
+        assertThat(verificationRepository.getSendCount(VerificationPurpose.SIGNUP, EMAIL)).isZero();
+    }
+
+    @Test
     @DisplayName("가입용과 비밀번호 재설정용 인증은 서로 바꿔 쓸 수 없다")
     void purposeIsSeparated() throws Exception {
         verificationRepository.saveCode(VerificationPurpose.PASSWORD_RESET, EMAIL, "123456");
@@ -306,6 +341,11 @@ class EmailSignupTest {
 
     private ResultActions send(String email, String purpose) throws Exception {
         return call("/email-verifications", Map.of("email", email, "purpose", purpose));
+    }
+
+    private ResultActions sendWithoutCooldown(String purpose) throws Exception {
+        verificationRepository.cancelCooldown(VerificationPurpose.valueOf(purpose), EMAIL);
+        return send(EMAIL, purpose);
     }
 
     private ResultActions confirm(String email, String purpose, String code) throws Exception {
